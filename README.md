@@ -1,4 +1,4 @@
-# AI-Based Source Code Vulnerability Detection System
+# SQL Injection and DOM-Based XSS Detection in Web Source Code with AI Fix Suggestions
 
 This CP1 project is a local web application for reviewing Python, Java and JavaScript source code. It shows findings from project rules and Semgrep alongside their source lines, rule IDs, CWE identifiers and suggested fixes. An optional OpenAI review can explain selected findings.
 
