@@ -1,0 +1,317 @@
+
+
+rules:
+  - id: S4-PY-TLS
+    languages: [python]
+    severity: WARNING
+    message: A requests call disables TLS certificate verification.
+    pattern-either:
+      - pattern: requests.get(..., verify=False, ...)
+      - pattern: requests.post(..., verify=False, ...)
+      - pattern: requests.request(..., verify=False, ...)
+    metadata:
+      issue_category: TLS verification disabled
+      cwe: CWE-295
+      recommendation: Keep certificate verification enabled and configure a trusted CA bundle if needed.
+
+
+  - id: S4-PY-PICKLE
+    languages: [python]
+    severity: WARNING
+    message: Pickle deserialization can execute code if the serialized input is untrusted.
+    pattern-either:
+      - pattern: pickle.loads(...)
+      - pattern: pickle.load(...)
+    metadata:
+      issue_category: Unsafe deserialization indicator
+      cwe: CWE-502
+      recommendation: Avoid pickle for untrusted data; use a data-only format such as JSON with schema validation.
+
+
+  - id: S4-PY-SHELL
+    languages: [python]
+    severity: WARNING
+    message: A subprocess call enables shell command interpretation; inspect the command source.
+    pattern-either:
+      - pattern: subprocess.run(..., shell=True, ...)
+      - pattern: subprocess.Popen(..., shell=True, ...)
+      - pattern: subprocess.call(..., shell=True, ...)
+    metadata:
+      issue_category: Shell execution indicator
+      cwe: CWE-78
+      recommendation: Use shell=False with a fixed executable and separate validated arguments.
+
+
+  - id: S4-PY-EVAL
+    languages: [python]
+    severity: WARNING
+    message: eval interprets a string as code; check whether input can influence it.
+    pattern: eval(...)
+    metadata:
+      issue_category: Dynamic code execution
+      cwe: CWE-95
+      recommendation: Replace eval with parsing for the expected data format and validate the result.
+
+
+
+  - id: S4-JS-EVAL
+    languages: [javascript]
+    severity: WARNING
+    message: eval interprets a string as JavaScript; inspect the input and calling context.
+    pattern: eval(...)
+    metadata:
+      issue_category: Dynamic code execution
+      cwe: CWE-95
+      recommendation: Use JSON.parse for JSON data and ordinary function calls for application logic.
+
+  - id: S4-JS-HTML
+    languages: [javascript]
+    severity: WARNING
+    message: innerHTML interprets markup; check whether the value is trusted or correctly sanitized.
+    pattern: $ELEMENT.innerHTML = $VALUE
+    metadata:
+      issue_category: HTML injection indicator
+      cwe: CWE-79
+      recommendation: Prefer textContent for plain text or a maintained context-appropriate HTML sanitizer.
+
+  - id: S4-JS-TLS
+    languages: [javascript]
+    severity: WARNING
+    message: This object disables TLS certificate verification.
+    pattern: '{..., rejectUnauthorized: false, ...}'
+    metadata:
+      issue_category: TLS verification disabled
+      cwe: CWE-295
+      recommendation: Keep rejectUnauthorized enabled and configure the required trusted CA certificates.
+
+
+
+  - id: S4-JS-FUNCTION
+    languages: [javascript]
+    severity: WARNING
+    message: The Function constructor creates executable code from strings.
+    pattern: new Function(...)
+    metadata:
+      issue_category: Dynamic code construction
+      cwe: CWE-95
+      recommendation: Replace generated code strings with ordinary functions and validated data.
+
+
+
+  - id: S4-JAVA-HASH
+    languages: [java]
+    severity: WARNING
+    message: MD5 or SHA-1 is selected; review whether cryptographic collision resistance is required.
+    pattern-either:
+      - pattern: MessageDigest.getInstance("MD5")
+      - pattern: MessageDigest.getInstance("SHA-1")
+      - pattern: java.security.MessageDigest.getInstance("MD5")
+      - pattern: java.security.MessageDigest.getInstance("SHA-1")
+    metadata:
+      issue_category: Weak hash indicator
+      cwe: CWE-328
+      recommendation: Use a modern hash where collision resistance is needed; use a dedicated password-hashing scheme for passwords.
+
+
+  - id: S4-JAVA-DESERIALIZE
+    languages: [java]
+    severity: WARNING
+    message: ObjectInputStream may deserialize executable object behavior from incoming data.
+    pattern: new ObjectInputStream(...)
+    metadata:
+      issue_category: Unsafe deserialization indicator
+      cwe: CWE-502
+      recommendation: Avoid Java native deserialization of untrusted data; prefer a validated data-only format.
+
+
+
+  - id: S4-JAVA-COMMAND
+    languages: [java]
+    severity: WARNING
+    message: Runtime.exec launches an external program; inspect command and argument origins.
+    pattern: Runtime.getRuntime().exec(...)
+    metadata:
+      issue_category: Command execution indicator
+      cwe: CWE-78
+      recommendation: Use a fixed executable and separate allowlisted arguments; never build commands from unchecked input.
+
+  - id: S4-JAVA-CIPHER
+    languages: [java]
+    severity: WARNING
+    message: DES provides inadequate key strength for modern confidentiality requirements.
+    pattern: Cipher.getInstance("DES")
+    metadata:
+      issue_category: Weak cipher indicator
+      cwe: CWE-327
+      recommendation: Use an appropriate authenticated encryption design such as AES-GCM with correct key and nonce management.
+
+
+
+  - id: S4-PY-PASSWORD-HASH
+    languages: [python]
+    severity: WARNING
+    message: A fast digest receives a password-named value. Check whether the result is stored or verified as a password hash.
+    patterns:
+      - pattern-either:
+          - pattern: hashlib.md5($INPUT)
+          - pattern: hashlib.sha1($INPUT)
+          - pattern: hashlib.sha256($INPUT)
+      - metavariable-regex:
+          metavariable: $INPUT
+          regex: '(?i)^(password|passwd|pwd|raw_password|user_password)(\.encode\([^)]*\))?$'
+    metadata:
+      issue_category: Fast hash of password-like input
+      cwe: CWE-916
+      recommendation: For stored credentials use a maintained password hasher such as Argon2id or scrypt with a per-password salt and a tuned work factor.
+
+
+
+  - id: S4-PY-UPLOAD-NAME
+    languages: [python]
+    severity: WARNING
+    message: A Flask upload is saved using its client-supplied filename. Review directory containment.
+    patterns:
+      - pattern-either:
+          - pattern-inside: |
+              $FILE = flask.request.files[$KEY]
+              ...
+          - pattern-inside: |
+              $FILE = flask.request.files.get($KEY)
+              ...
+      - pattern-either:
+          - pattern: $FILE.save($FILE.filename)
+          - pattern: $FILE.save(os.path.join($DIR, $FILE.filename))
+    metadata:
+      issue_category: Client-controlled upload path
+      cwe: CWE-22
+      recommendation: Choose a server-generated storage name inside a private upload directory and verify the final path stays within it.
+
+
+  - id: S4-PY-UPLOAD-TYPE
+    languages: [python]
+    severity: WARNING
+    message: A Django file extension allowlist explicitly includes an executable or server-script type. Review the intended file policy and storage.
+    patterns:
+      - pattern: django.core.validators.FileExtensionValidator(..., allowed_extensions=[..., $EXT, ...], ...)
+      - metavariable-regex:
+          metavariable: $EXT
+          regex: "(?i)^['\"](?:exe|php|jsp|aspx)['\"]$"
+    metadata:
+      issue_category: Dangerous upload extension allowed
+      cwe: CWE-434
+      recommendation: Allow only types required by the feature, verify file contents independently, and store uploads outside executable or public paths.
+
+
+  - id: S4-JS-OUTERHTML
+    languages: [javascript]
+    severity: WARNING
+    message: outerHTML interprets replacement markup. Review the value and any sanitization.
+    pattern: $ELEMENT.outerHTML = $VALUE
+    metadata:
+      issue_category: HTML replacement indicator
+      cwe: CWE-79
+      recommendation: Use textContent for text, or replace the node with a text node if replacement semantics are required. Sanitize any required markup.
+
+
+  - id: S4-PY-SSRF
+    languages: [python]
+    mode: taint
+    severity: WARNING
+    message: Request-controlled data reaches an outbound HTTP URL. Review destination restrictions.
+    pattern-sources:
+      - pattern: flask.request.args.get(...)
+    pattern-sinks:
+      - patterns:
+          - pattern: requests.get($URL, ...)
+          - focus-metavariable: $URL
+    metadata:
+      issue_category: Server-side request forgery indicator
+      cwe: CWE-918
+      recommendation: Prefer a server-side destination allowlist; validate resolved destinations and redirects, and restrict network egress.
+
+
+  - id: S4-JAVA-XXE
+    languages: [java]
+    severity: WARNING
+    message: XML parser configuration explicitly enables external general entities. Review XML trust and all parser restrictions.
+    patterns:
+      - pattern-inside: |
+          DocumentBuilderFactory $FACTORY = ...;
+          ...
+      - pattern: $FACTORY.setFeature("http://xml.org/sax/features/external-general-entities", true)
+    metadata:
+      issue_category: XML external entity configuration indicator
+      cwe: CWE-611
+      recommendation: Disable unnecessary DTDs and external entities; restrict external DTD/schema access and configure secure processing for the parser in use.
+
+
+
+  - id: S4-JS-REDIRECT
+    languages: [javascript]
+    mode: taint
+    severity: WARNING
+    message: Query-controlled data reaches a redirect destination. Review permitted redirect targets.
+    pattern-sources:
+      - pattern: req.query.next
+    pattern-sinks:
+      - patterns:
+          - pattern: res.redirect($URL)
+          - focus-metavariable: $URL
+    metadata:
+      issue_category: Open redirect indicator
+      cwe: CWE-601
+      recommendation: Map an allowed destination identifier to a fixed server-side path; reject unknown destinations.
+
+
+  - id: S4-PY-SQL
+    languages: [python]
+    mode: taint
+    severity: WARNING
+    message: A Flask request value reaches SQL statement text. Review how the query is assembled.
+    pattern-sources:
+      - pattern: flask.request.args.get(...)
+      - pattern: flask.request.form.get(...)
+      - pattern: flask.request.args[...]
+      - pattern: flask.request.form[...]
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: $CURSOR.execute($QUERY, ...)
+              - pattern: $CURSOR.executemany($QUERY, ...)
+          - focus-metavariable: $QUERY
+    metadata:
+      issue_category: SQL injection indicator
+      cwe: CWE-89
+      recommendation: Keep the SQL statement fixed and bind request values through the driver's parameter interface.
+
+
+  - id: S4-JAVA-SQL
+    languages: [java]
+    mode: taint
+    severity: WARNING
+    message: A request parameter reaches JDBC statement text. Review how the query is assembled.
+    pattern-sources:
+      - pattern: $REQUEST.getParameter(...)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: $STATEMENT.executeQuery($QUERY)
+              - pattern: $STATEMENT.executeUpdate($QUERY, ...)
+          - focus-metavariable: $QUERY
+    metadata:
+      issue_category: SQL injection indicator
+      cwe: CWE-89
+      recommendation: Use a fixed PreparedStatement query and bind the request value with the appropriate setter.
+
+
+  - id: S4-JS-DOCWRITE
+    languages: [javascript]
+    severity: WARNING
+    message: This browser API interprets its input as HTML. Review the source of the markup and any sanitization.
+    pattern-either:
+      - pattern: document.write(...)
+      - pattern: $ELEMENT.insertAdjacentHTML($POSITION, $HTML)
+    metadata:
+      issue_category: Browser HTML-writing indicator
+      cwe: CWE-79
+      recommendation: Use textContent or text nodes for plain text. Sanitize any required HTML before inserting it.
