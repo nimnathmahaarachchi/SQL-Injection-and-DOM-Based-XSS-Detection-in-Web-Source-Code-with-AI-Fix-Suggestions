@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+.env
+
+.env.*
+*.py[cod]
+.pytest_cache/
+.vscode/
+/output/
+/benchmark/results.json
+*.pdf
+*.docx
+*.pptx
