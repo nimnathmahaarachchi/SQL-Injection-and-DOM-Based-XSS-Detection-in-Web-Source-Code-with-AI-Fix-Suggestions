@@ -1,7 +1,19 @@
 # SQL Injection and DOM-Based XSS Detection in Web Source Code with AI Fix Suggestions
 
-Author : **Nimnath Hesara Mahaarachchige**
-ID:**22108351**
+## Project brief
+
+This Capstone Project 2 system scans Python, Java, and JavaScript source
+files for selected security weaknesses, including SQL injection and
+DOM-based XSS. It validates uploads, parses the source code, and reports
+findings from the project rules and Semgrep. Optional AI review explains
+selected findings and suggests fixes. Reports can be exported as XML.
+
+## Project details
+
+- **Author** — Nimnath Hesara Mahaarachchige
+- **Programme** — Bachelor of Software Engineering
+- **University** — Sunway University, Malaysia
+- **Module** — Capstone Project 2 (CP2)
 
 This CP2 project is a local web application for reviewing Python, Java and JavaScript source code. It shows findings from project rules and Semgrep alongside their source lines, rule IDs, CWE identifiers and suggested fixes. An optional OpenAI review can explain selected findings.
 
