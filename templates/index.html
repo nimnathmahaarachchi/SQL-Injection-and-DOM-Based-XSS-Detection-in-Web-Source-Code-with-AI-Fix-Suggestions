@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="en">
+  {% set project_title = 'SQL Injection and DOM-Based XSS Detection in Web Source Code with AI Fix Suggestions' %}
+
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ project_title }} · Stage {{ selected }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='stages.css') }}">
+  </head>
+
+  <body>
+    {% macro render_archive_findings(summary, title) %}
+      <section class="panel">
+        <h2>{{ title }}</h2>
+        {% if summary.incomplete %}
+          <p>Some local scans were incomplete. The counts show the findings reported so far.</p>
+        {% endif %}
+        {% if summary.rows %}
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Check</th>
+                  <th scope="col">Scanner</th>
+                  <th scope="col">Findings</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for row in summary.rows %}
+                  <tr>
+                    <th scope="row">{{ row.check }}</th>
+                    <td>{{ row.scanner }}</td>
+                    <td>{{ row.findings }}</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% elif summary.incomplete %}
+          <p>The scanners reported no findings before the scan became incomplete.</p>
+        {% else %}
+          <p>The selected scanners reported zero findings.</p>
+        {% endif %}
+      </section>
+    {% endmacro %}
+
+    {% macro finding_links(cards, card_prefix) %}
+      {% for card in cards -%}
+        <a href="#{{ card_prefix }}issue-{{ card.id }}" aria-label="Jump to finding card {{ card.number }}">#{{ card.number }}</a>{{ ', ' if not loop.last }}
+      {%- else %}—{% endfor %}
+    {% endmacro %}
+
+    {% macro render_check_table(rows, card_prefix, groups=()) %}
+      <table class="coverage-table">
+        <colgroup>
+          <col class="coverage-name">
+          <col class="coverage-value">
+          <col class="coverage-value">
+        </colgroup>
+        <thead>
+          <tr>
+            <th scope="col">Check</th>
+            <th scope="col">Findings</th>
+            <th scope="col">Finding cards</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in rows %}
+            <tr>
+              <th scope="row">
+                {{ row.check }}
+                <details class="scanner-scope">
+                  <summary>Scanners</summary>
+                  {% for scanner in row.scanners %}
+                    <div>{{ scanner }}</div>
+                  {% endfor %}
+                </details>
+              </th>
+              <td>{{ row.findings }}</td>
+              <td>{{ finding_links(row.cards, card_prefix) }}</td>
+            </tr>
+          {% endfor %}
+          {% for group in groups %}
+            <tr>
+              <td colspan="3" class="coverage-group-cell">
+                <details class="coverage-group">
+                  <summary>
+                    <span class="coverage-group-name">{{ group.check }}</span>
+                    <span>{{ group.findings }}</span>
+                    <span>{{ finding_links(group.cards, card_prefix) }}</span>
+                  </summary>
+                  <div class="coverage-group-checks">
+                    {{ render_check_table(group.rows, card_prefix) }}
+                  </div>
+                </details>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% endmacro %}
+
+    <main>
+      <header>
+        <p class="eyebrow">Stage {{ selected }} · {{ stage_names[selected] }}</p>
+        <h1>{{ project_title }}</h1>
+        <nav aria-label="Start a new scan by stage">
+          {% for number, name in stage_names.items() %}
+            <a href="{{ url_for('index', selected=number) }}"{% if selected == number %} aria-current="page"{% endif %}>{{ number }} · {{ name }}</a>
+          {% endfor %}
+        </nav>
+      </header>
+
+      <section class="panel">
+        <h2>Choose a ZIP or source file</h2>
+        <p>
+          {% if selected == 1 %}
+            Upload once to run the full pipeline, or validate the upload on its own.
+          {% else %}
+            This upload starts at Stage 1 and runs through Stage {{ selected }}.
+          {% endif %}
+        </p>
+        <form method="post"
+              action="{{ url_for('index', selected=selected) }}"
+              enctype="multipart/form-data">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <label for="file">Acceptable: Zip file with 1-5 files, Languages:.py,.java,.js- 5 MB per file</label>
+          <input type="file" name="file" id="file" accept=".zip,.py,.java,.js" required>
+          {% if selected in [1, 5] %}
+            <label>
+              <input type="checkbox" name="ai_consent" value="yes">
+              Include OpenAI review when running through Stage 5
+            </label>
+            <p class="muted"></p>
+          {% endif %}
+
+          <div class="actions">
+            {% if selected == 1 %}
+              <button type="submit" name="run_all" value="yes">Run all 5 stages</button>
+              <button type="submit" class="secondary">Validate only</button>
+            {% else %}
+              <button type="submit">Analyze and show results</button>
+              <button class="secondary" type="submit"
+                      formaction="{{ url_for('index', selected=selected, format='json') }}">
+                Download JSON
+              </button>
+              <button class="secondary" type="submit"
+                      formaction="{{ url_for('index', selected=selected, format='xml') }}">
+                Download XML
+              </button>
+            {% endif %}
+          </div>
+        </form>
+        <p class="muted">The scanner checks your code without running it.</p>
+      </section>
+
+      {% if error %}
+        <section class="notice error" role="alert">
+          <h2>Stage {{ failed_stage }} could not finish</h2>
+          <p>{{ error }}</p>
+        </section>
+      {% endif %}
+
+      {% if report %}
+        <section class="panel">
+          <p class="eyebrow">Scan report</p>
+          <h2>{{ report.filename }}</h2>
+          <p>
+            <a download="vulnerability-report.xml"
+               href="data:application/xml;base64,{{ xml_download }}">Save this report as XML</a>
+            · Uses the results shown below.
+          </p>
+          <p>{{ report.elapsed_ms }} ms{% if archive %} · {{ reports|length }} files · {{ report.status }}{% endif %}</p>
+          {% if archive %}
+            <nav aria-label="File results">
+              {% for file_report in reports %}
+                <a href="#file-{{ loop.index }}">{{ file_report.filename }}</a>
+              {% endfor %}
+            </nav>
+          {% endif %}
+        </section>
+
+        {% if benchmark_summary %}
+          <section class="panel" aria-labelledby="benchmark-heading">
+            <h2 id="benchmark-heading">Benchmark results</h2>
+            <p>{{ benchmark_summary.positives }} labelled issues and {{ benchmark_summary.negatives }} negative controls across {{ reports|length }} files.</p>
+            <div class="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Scanner</th>
+                    <th scope="col">Expected issues caught</th>
+                    <th scope="col">Expected issues missed</th>
+                    <th scope="col">False warnings</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for row in benchmark_summary.rows %}
+                    <tr>
+                      <th scope="row">Stage {{ row.stage }} · {{ stage_names[row.stage] }}</th>
+                      {% if row.available %}
+                        <td>{{ row.caught }} of {{ benchmark_summary.positives }}</td>
+                        <td>{{ row.missed }}</td>
+                        <td>{{ row.false_warnings }}</td>
+                      {% else %}
+                        <td colspan="3">Unavailable. This scanner did not finish all benchmark files.</td>
+                      {% endif %}
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+            <p class="muted">See “Check against expected results” under each file for the outcome on each labelled line.</p>
+          </section>
+        {% elif archive_summary %}
+          {{ render_archive_findings(archive_summary, 'ZIP findings before AI review') }}
+        {% endif %}
+
+        {% for file_report in reports %}
+          {% set result_id_prefix = 'file-' ~ loop.index ~ '-' if archive else '' %}
+          {% set file_index = loop.index0 %}
+          {% if archive %}
+            <h2 id="file-{{ loop.index }}">{{ file_report.filename }}</h2>
+          {% endif %}
+          {% if file_report.error %}
+            <p class="notice error">Stage {{ file_report.failed_stage }} could not finish: {{ file_report.error }}</p>
+          {% else %}
+            <nav aria-label="Jump to a result in this scan">
+              {% for stage_number in range(1, through_stage + 1) %}
+                <a href="#{{ result_id_prefix }}result-{{ stage_number }}">Stage {{ stage_number }} results</a>
+              {% endfor %}
+            </nav>
+            {% if file_report.status == 'partial' %}
+              <p class="notice error">Scan incomplete. Review the stage status messages for details.</p>
+            {% endif %}
+
+            <section class="panel" id="{{ result_id_prefix }}result-1">
+              <h2>Stage 1 · Upload accepted</h2>
+              <p>{{ file_report.filename }} · {{ file_report.language|title }} · {{ file_report.size_bytes }} bytes</p>
+              <p>Validated the file type, size and UTF-8 text.</p>
+            </section>
+
+            {% if through_stage >= 2 %}
+              {% set structure = file_report.structure %}
+              <section class="panel" id="{{ result_id_prefix }}result-2">
+                <h2>Stage 2 · Source structure</h2>
+                <p>
+                  {{ structure.parser }} · {{ structure.tree_kind }} ·
+                  {{ structure.node_count }} nodes · Depth {{ structure.max_depth }}
+                </p>
+                <details{% if through_stage == 2 %} open{% endif %}>
+                  <summary>View the first {{ [structure.node_count, 50]|min }} nodes</summary>
+                  <div class="table-scroll">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>Node</th>
+                          <th>Parent</th>
+                          <th>Line</th>
+                          <th>Syntax type</th>
+                          <th>Label</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {% for node in structure.nodes[:50] %}
+                          <tr>
+                            <td>{{ node.id }}</td>
+                            <td>{{ node.parent_id if node.parent_id is not none else '—' }}</td>
+                            <td>{{ node.line }}</td>
+                            <td>{{ node.native_type }}</td>
+                            <td>{{ node.label }}</td>
+                          </tr>
+                        {% endfor %}
+                      </tbody>
+                    </table>
+                  </div>
+                </details>
+              </section>
+            {% endif %}
+
+            {% set file_summary = file_summaries[file_index] if through_stage >= 3 else none %}
+            {% if through_stage >= 4 %}<div class="stage-columns">{% endif %}
+            {% for stage_number in [3, 4] %}
+              {% if through_stage >= stage_number %}
+                <section class="results" id="{{ result_id_prefix }}result-{{ stage_number }}">
+                  <h2>Stage {{ stage_number }} · {{ stage_names[stage_number] }}</h2>
+                  {% set stage_result = file_report['stage' ~ stage_number] %}
+                  {% set finding_count = stage_result.findings|length %}
+                  <p class="muted">
+                    {{ stage_result.status|replace('_', ' ')|capitalize }} ·
+                    {{ finding_count }} {{ 'finding' if finding_count == 1 else 'findings' }}
+                    {% if stage_result.version %} · Semgrep {{ stage_result.version }}{% endif %}
+                  </p>
+                  {% if stage_result.message and (stage_number != 4 or stage_result.status != 'completed') %}
+                    <p>{{ stage_result.message }}</p>
+                  {% endif %}
+                  {% for finding in file_report.findings if finding.stage == stage_number %}
+                    <article class="finding" id="{{ result_id_prefix }}issue-{{ finding.id }}" tabindex="-1">
+                      <div class="finding-top">
+                        <span class="badge">{{ finding.severity }} · review needed</span>
+                        <span class="finding-location"><bdi>{{ file_report.filename }}</bdi> ·
+                          {% if finding.line == finding.end_line %}
+                            Line {{ finding.line }}
+                          {% else %}
+                            Lines {{ finding.line }}–{{ finding.end_line }}
+                          {% endif %}
+                        </span>
+                      </div>
+                      <h3>#{{ file_summary.card_numbers[finding.id] }} {{ finding.category }}</h3>
+                      <p class="muted">{{ finding.rule_id }} · {{ finding.cwe }} · {{ finding.origin }}</p>
+                      <p>{{ finding.message }}</p>
+                      <pre><code>{{ finding.evidence }}</code></pre>
+                      <p><b>Suggested correction:</b> {{ finding.recommendation }}</p>
+                    </article>
+                  {% endfor %}
+                </section>
+              {% endif %}
+            {% endfor %}
+            {% if through_stage >= 4 %}</div>{% endif %}
+
+            {% if file_report.comparison %}
+              {% set has_bandit_comparison = file_report.comparison[0].bandit is defined %}
+              <section class="panel">
+                <h2>Check against expected results</h2>
+                {% if has_bandit_comparison %}
+                  <p>
+                    Each row is a labelled line from the validation ZIP. Stage results compare the
+                    reported location and CWE with the expected weakness. Bandit 1.8.6 results come from
+                    a separate Python scan of the same examples.
+                  </p>
+                {% else %}
+                  <p>Each row compares the expected weakness and source line with the Stage 3 result.</p>
+                {% endif %}
+                <div class="table-scroll">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Line / CWE</th>
+                        <th>Expected and why</th>
+                        <th>Stage 3</th>
+                        {% if has_bandit_comparison %}
+                          <th>Stage 4</th>
+                          <th>Bandit</th>
+                        {% endif %}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {% for row in file_report.comparison %}
+                        <tr>
+                          <td>{{ row.line }}{% if row.end_line and row.end_line != row.line %}–{{ row.end_line }}{% endif %} · {{ row.cwe }}</td>
+                          <td>{{ 'Present' if row.expected else 'Absent' }}. {{ row.reason }}</td>
+                          <td>{{ row.stage3 }}</td>
+                          {% if has_bandit_comparison %}
+                            <td>{{ row.stage4 }}</td>
+                            <td>{{ row.bandit }}</td>
+                          {% endif %}
+                        </tr>
+                      {% endfor %}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+            {% endif %}
+
+            {% if through_stage >= 3 %}
+              <section class="panel">
+                <h2>Supported checks and findings</h2>
+                {% if file_summary.incomplete %}
+                  <p>Some local scans were incomplete. The counts show the findings reported so far.</p>
+                {% endif %}
+                <div class="table-scroll">
+                  {{ render_check_table(file_summary.primary_rows, result_id_prefix, file_summary.groups) }}
+                </div>
+              </section>
+            {% endif %}
+
+            {% if through_stage == 5 %}
+              {% set ai_review = file_report.stage5 %}
+              <section class="panel" id="{{ result_id_prefix }}result-5">
+                <h2>Stage 5 · AI review</h2>
+                <p>
+                  {% if ai_review.engine %}{{ ai_review.engine }} · {{ ai_review.model }} · {% endif %}
+                  {{ ai_review.status|replace('_', ' ')|capitalize }}
+                </p>
+                <p>{{ ai_review.message }}</p>
+                {% for note in ai_review.reviews %}
+                  <article class="finding">
+                    <h3 class="finding-location"><bdi>{{ file_report.filename }}</bdi> ·
+                      {% if note.end_line and note.end_line != note.line %}
+                        Lines {{ note.line }}–{{ note.end_line }}
+                      {% else %}
+                        Line {{ note.line }}
+                      {% endif %}
+                    </h3>
+                    <p>{{ note.explanation }}</p>
+                    <p><b>AI suggested correction:</b> {{ note.suggested_fix }}</p>
+                    {% if note.replacement_code %}
+                      <p><b>Suggested replacement code</b></p>
+                      <pre><code>{{ note.replacement_code }}</code></pre>
+                    {% else %}
+                      <p class="muted">No replacement code suggested for this finding.</p>
+                    {% endif %}
+                  </article>
+                {% endfor %}
+              </section>
+            {% endif %}
+
+            {% if through_stage >= 3 %}
+              <details class="panel">
+                <summary>What these checks cover</summary>
+                <ul>
+                  <li>
+                    The scanner reads each Python, Java, or JavaScript file separately, including files
+                    in a ZIP, without running the application.
+                  </li>
+                  <li>
+                    Stage 3 project rules look for selected SQL injection patterns and unsafe file paths
+                    in Python and Java, DOM-based XSS in browser JavaScript, hardcoded credentials, and
+                    Flask login rate-limit exemptions.
+                  </li>
+                  {% if through_stage >= 4 %}
+                    <li>
+                      Stage 4 Semgrep adds checks for selected SQL query patterns in Python and Java,
+                      browser HTML writes in JavaScript, and password hashing and upload handling in
+                      Python. Both scanners can flag the same issue.
+                    </li>
+                  {% endif %}
+                  <li>
+                    Review findings in context. The checks can miss complex input flows, and a zero count
+                    means the selected checks raised no warnings.
+                  </li>
+                  {% if through_stage >= 5 %}
+                    <li>
+                      Optional AI review explains reported findings and suggests code changes for you to
+                      review, apply, and test.
+                    </li>
+                  {% endif %}
+                </ul>
+              </details>
+            {% endif %}
+          {% endif %}
+        {% endfor %}
+      {% endif %}
+
+      <footer>Static analysis reads code without running it. XML records the findings and suggested corrections.</footer>
+    </main>
+  </body>
+</html>
