@@ -1,4 +1,4 @@
-"""Start the VulnLab web application."""
+
 from argparse import ArgumentParser
 from getpass import getpass
 import os
