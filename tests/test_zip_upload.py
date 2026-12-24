@@ -47,6 +47,6 @@ class ArchiveTests(unittest.TestCase):
         page = self.submit(raw, '/stage4').get_data(as_text=True)
         self.assertEqual(page.count('class="stage-columns"'), 5)
         self.assertLess(page.index('id="file-1-result-3"'), page.index('id="file-1-result-4"'))
-        self.assertEqual(page.count('Check against expected results'), 5)
+        self.assertEqual(page.count('<h2>Check against expected results</h2>'), 5)
         self.assertIn('B608 (CWE-89)', page)
         self.assertIn('The report name is rendered as plain text', page)
