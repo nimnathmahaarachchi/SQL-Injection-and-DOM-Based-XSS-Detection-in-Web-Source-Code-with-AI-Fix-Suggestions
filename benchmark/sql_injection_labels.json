@@ -1,0 +1,47 @@
+{
+  "ff69fa533153c30d33c7d62a4569ab82a8300c0e30ccaa2711035004d29d6e86": {
+    "file": "Unsafe4.py",
+    "cases": [
+      {
+        "line": 17,
+        "cwe": "CWE-89",
+        "expected": true,
+        "reason": "The Flask form value becomes part of the SQL query text."
+      }
+    ]
+  },
+  "f5e97f2c5f81086caeada0e500606e73a0484618e812821acb05513843eaeb6d": {
+    "file": "flask_query_fixed.py",
+    "cases": [
+      {
+        "line": 7,
+        "cwe": "CWE-89",
+        "expected": false,
+        "reason": "The Flask form value is bound as a query parameter."
+      }
+    ]
+  },
+  "14740a9794af8364e52652d67f6552a579dd3b81ebda2270f9755118c19cf3e8": {
+    "file": "Unsafe.java",
+    "cases": [
+      {
+        "line": 8,
+        "cwe": "CWE-89",
+        "expected": true,
+        "reason": "A request value becomes part of the SQL query text."
+      }
+    ]
+  },
+  "141925158cf22cffc783c87e9d3e2e184c79983474623b74cab3349fa2a6246c": {
+    "file": "Safer.java",
+    "cases": [
+      {
+        "line": 7,
+        "cwe": "CWE-89",
+        "expected": false,
+        "reason": "The prepared statement keeps its query text fixed and binds the request value separately.",
+        "end_line": 9
+      }
+    ]
+  }
+}

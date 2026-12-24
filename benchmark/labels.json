@@ -1,0 +1,161 @@
+{
+  "4342655c5d6242ed4abe270733edd91f0a1a537c754f68836c1bf40a7b3b2915": {
+    "file": "Expression.py",
+    "cases": [
+      {
+        "line": 2,
+        "cwe": "CWE-95",
+        "expected": true,
+        "reason": "External text is evaluated as Python."
+      },
+      {
+        "line": 3,
+        "cwe": "CWE-95",
+        "expected": false,
+        "reason": "Integer conversion parses a number."
+      }
+    ]
+  },
+  "1fcac63089a5ab80754a09d5aa1b3d974cfed576fabe12fcfda7371f0ea9e263": {
+    "file": "Transport.py",
+    "cases": [
+      {
+        "line": 4,
+        "cwe": "CWE-295",
+        "expected": true,
+        "reason": "Certificate verification is disabled."
+      },
+      {
+        "line": 5,
+        "cwe": "CWE-295",
+        "expected": false,
+        "reason": "Certificate verification is enabled."
+      }
+    ]
+  },
+  "a75721d790e275292830069a9acacc680f316a7d28b34dda58f2a0ff9b65b2e5": {
+    "file": "Display.js",
+    "cases": [
+      {
+        "line": 3,
+        "cwe": "CWE-79",
+        "expected": true,
+        "reason": "A URL-derived value is assigned to innerHTML."
+      },
+      {
+        "line": 4,
+        "cwe": "CWE-79",
+        "expected": false,
+        "reason": "The same input is displayed as text."
+      }
+    ]
+  },
+  "e2b66c3191eff119f1385fc8be09391f1686797043013619592f7825880efe0c": {
+    "file": "HashChoice.java",
+    "cases": [
+      {
+        "line": 4,
+        "cwe": "CWE-328",
+        "expected": true,
+        "reason": "The code selects MD5, a weak hash algorithm."
+      },
+      {
+        "line": 5,
+        "cwe": "CWE-328",
+        "expected": false,
+        "reason": "The code selects SHA-256."
+      }
+    ]
+  },
+  "926b367e769f155fcf442364388f2529bc856cb4d101b7982c6f4591d25363e1": {
+    "file": "StaticBadge.js",
+    "cases": [
+      {
+        "line": 2,
+        "cwe": "CWE-79",
+        "expected": false,
+        "reason": "Fixed markup without external input; a pattern warning is expected to need review."
+      }
+    ]
+  },
+  "96acb789ea6b96154c8ff4171c8d0152ac0e727c77a7b3a4afe41a20c1ef2a6b": {
+    "file": "customer_search.py",
+    "cases": [
+      {
+        "line": 15,
+        "cwe": "CWE-89",
+        "expected": true,
+        "reason": "The customer name from the request is embedded in the SQL statement text.",
+        "end_line": 16
+      },
+      {
+        "line": 25,
+        "cwe": "CWE-89",
+        "expected": false,
+        "reason": "The query text is fixed and the customer name is passed as a separate parameter."
+      }
+    ]
+  },
+  "e21d37727bb9426c5e43af52cd2ba41fef76f057e3510d97f4e7dfc5ece82491": {
+    "file": "PartnerSearch.java",
+    "cases": [
+      {
+        "line": 13,
+        "cwe": "CWE-611",
+        "expected": true,
+        "reason": "The partner filter parser configuration enables XML external general entities."
+      },
+      {
+        "line": 20,
+        "cwe": "CWE-611",
+        "expected": false,
+        "reason": "The restricted parser configuration disables XML external general entities."
+      }
+    ]
+  },
+  "fff6008503cef10994762d7f1ca77db44e2175fef2f7e25b7c449c2c6ea4dc1f": {
+    "file": "quarterly_report_heading.js",
+    "cases": [
+      {
+        "line": 12,
+        "cwe": "CWE-79",
+        "expected": true,
+        "reason": "A report name derived from the URL fragment is assigned as HTML."
+      },
+      {
+        "line": 18,
+        "cwe": "CWE-79",
+        "expected": false,
+        "reason": "The report name is rendered as plain text."
+      }
+    ]
+  },
+  "e5b2b691c6a293e2d7664f77ddc567fca0df9a460e8a82e06520c879640e9f58": {
+    "file": "service_notice_preview.js",
+    "cases": [
+      {
+        "line": 12,
+        "cwe": "CWE-79",
+        "expected": true,
+        "reason": "A form value is inserted into the notice preview as HTML."
+      },
+      {
+        "line": 18,
+        "cwe": "CWE-79",
+        "expected": false,
+        "reason": "A text node displays the notice content as plain text."
+      }
+    ]
+  },
+  "a5fbcd3cbe37f156eb095ee7b8d7834062432b58ebe90764efca5129d7c05a1e": {
+    "file": "report_filter_text.js",
+    "cases": [
+      {
+        "line": 10,
+        "cwe": "CWE-79",
+        "expected": false,
+        "reason": "The URL-derived team label is assigned as plain text."
+      }
+    ]
+  }
+}
