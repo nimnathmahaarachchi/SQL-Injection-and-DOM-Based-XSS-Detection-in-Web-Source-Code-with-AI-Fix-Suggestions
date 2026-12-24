@@ -31,9 +31,8 @@ The Flask routes are in [`vulnlab/web.py`](vulnlab/web.py), the page markup is i
 
 - Upload [`samples/review_dom.js`](samples/review_dom.js) for an example of Stage 3 and Stage 4 findings. [`samples/`](samples) also contains comparison files and an example ZIP. The scanner reads these fixtures as source text.
 - Upload [`static/validation-examples-cp2.zip`](static/validation-examples-cp2.zip) for the five-file labelled benchmark. The sources and labels are in [`benchmark/`](benchmark).
-- Run the tests and benchmark check from PowerShell after setup. The suite uses the installed Semgrep CLI and simulates optional AI responses.
+- Run the benchmark check from PowerShell after setup. It uses the installed Semgrep CLI.
 
 ```powershell
-.\.venv\Scripts\python.exe -m unittest discover -s tests -v
 .\.venv\Scripts\python.exe tools\check_benchmark.py
 ```
